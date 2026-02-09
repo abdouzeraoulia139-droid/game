@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Epstein House</title>
+<style>
+  body { margin:0; overflow:hidden; font-family:Arial; background:#000; }
+  canvas { display:block; background:#333; }
+  .overlay { position:absolute; top:0; left:0; width:100%; height:100%; 
+             background:rgba(0,0,0,0.85); display:flex; flex-direction:column; 
+             justify-content:center; align-items:center; color:white; z-index:10;}
+  .overlay h1 { font-size:48px; margin:0; text-align:center;}
+  .overlay button { padding:15px; margin:10px; font-size:18px; border-radius:10px; cursor:pointer; border:none; background:#e63946; color:white; display:flex; flex-direction:column; align-items:center; }
+  .overlay img { width:80px; height:80px; object-fit:cover; margin-bottom:5px; border-radius:10px; }
+</style>
+</head>
+<body>
+
+<!-- شاشة البداية -->
+<div id="startScreen" class="overlay">
+  <h1>Epstein House</h1>
+  <p>This game developed by Abdou Zeraoulia</p>
+  <button onclick="showCharacterSelection()">Start</button>
+</div>
+
+<!-- اختيار الشخصية -->
+<div id="charScreen" class="overlay" style="display:none;">
+  <h1>Choose Your Character</h1>
+  <div>
+    <button onclick="chooseCharacter(0)">
+      <img src="assets/players/player1.png" alt="Character 1">
+      Character 1
+    </button>
+    <button onclick="chooseCharacter(1)">
+      <img src="assets/players/player2.png" alt="Character 2">
+      Character 2
+    </button>
+    <button onclick="chooseCharacter(2)">
+      <img src="assets/players/player3.png" alt="Character 3">
+      Character 3
+    </button>
+  </div>
+</div>
+
+<!-- اختيار الزومبي -->
+<div id="zombieScreen" class="overlay" style="display:none;">
+  <h1>Choose li ra7 y7wik</h1>
+  <div>
+    <button onclick="chooseZombie(0)">
+      <img src="assets/zombies/zombie1.png" alt="li ra7 y7wik 1">
+      li ra7 y7wik 1
+    </button>
+    <button onclick="chooseZombie(1)">
+      <img src="assets/zombies/zombie2.png" alt="li ra7 y7wik 2">
+      li ra7 y7wik 2
+    </button>
+    <button onclick="chooseZombie(2)">
+      <img src="assets/zombies/zombie3.png" alt="li ra7 y7wik 3">
+      li ra7 y7wik 3
+    </button>
+  </div>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+// ---- إعداد الكانفس ----
+let canvas = document.getElementById('gameCanvas');
+let ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// ---- المتغيرات ----
+let player = {x:100, y:100, width:60, height:60, speed:5, health:3, img:null, shootSound:null};
+let zombies = [];
+let bullets = [];
+let keys = {};
+
+let characters = [
+  {img:"assets/players/player1.png", shoot:"assets/sounds/shoot1.mp3"},
+  {img:"assets/players/player2.png", shoot:"assets/sounds/shoot2.mp3"},
+  {img:"assets/players/player3.png", shoot:"assets/sounds/shoot3.mp3"}
+];
+
+let zombieTypes = [
+  {img:"assets/zombies/zombie1.png", die:"assets/sounds/zombie_die1.mp3"},
+  {img:"assets/zombies/zombie2.png", die:"assets/sounds/zombie_die2.mp3"},
+  {img:"assets/zombies/zombie3.png", die:"assets/sounds/zombie_die3.mp3"}
+];
+
+// ---- الأحداث ----
+window.addEventListener('keydown', e=>{ keys[e.key.toLowerCase()]=true; });
+window.addEventListener('keyup', e=>{ keys[e.key.toLowerCase()]=false; });
+
+// إطلاق رصاصة
+window.addEventListener('keydown', e=>{
+  if(e.key === " ") shoot();
+});
+
+// ---- واجهات اللعبة ----
+function showCharacterSelection(){
+  document.getElementById('startScreen').style.display='none';
+  document.getElementById('charScreen').style.display='flex';
+}
+
+function chooseCharacter(index){
+  let c = characters[index];
+  player.img = new Image();
+  player.img.src = c.img;
+  player.shootSound = new Audio(c.shoot);
+  document.getElementById('charScreen').style.display='none';
+  showZombieSelection();
+}
+
+function showZombieSelection(){
+  document.getElementById('zombieScreen').style.display='flex';
+}
+
+function chooseZombie(index){
+  let z = zombieTypes[index];
+  zombies.push({
+    x: Math.random()* (canvas.width-70),
+    y: Math.random()* (canvas.height-70),
+    width:70, height:70,
+    img: new Image(),
+    dieSound: new Audio(z.die)
+  });
+  zombies[0].img.src = z.img;
+  document.getElementById('zombieScreen').style.display='none';
+  requestAnimationFrame(gameLoop);
+}
+
+// ---- الرصاص ----
+function shoot(){
+  bullets.push({x:player.x+player.width/2-5, y:player.y, width:10, height:10});
+  if(player.shootSound){ player.shootSound.currentTime=0; player.shootSound.play(); }
+}
+
+// ---- اللعبة ----
+function gameLoop(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // ---- الخلفية ----
+  ctx.fillStyle='#555';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // ---- حركة اللاعب ----
+  if(keys['arrowup']||keys['w']) player.y -= player.speed;
+  if(keys['arrowdown']||keys['s']) player.y += player.speed;
+  if(keys['arrowleft']||keys['a']) player.x -= player.speed;
+  if(keys['arrowright']||keys['d']) player.x += player.speed;
+  player.x = Math.max(0, Math.min(canvas.width-player.width, player.x));
+  player.y = Math.max(0, Math.min(canvas.height-player.height, player.y));
+
+  // ---- رسم اللاعب ----
+  if(player.img) ctx.drawImage(player.img, player.x, player.y, player.width, player.height);
+  else { ctx.fillStyle='green'; ctx.fillRect(player.x, player.y, player.width, player.height); }
+
+  // ---- الرصاص ----
+  bullets.forEach((b,i)=>{
+    b.y -= 10;
+    ctx.fillStyle='yellow';
+    ctx.fillRect(b.x,b.y,b.width,b.height);
+
+    // تصادم الرصاص مع li ra7 y7wik
+    zombies.forEach((z,j)=>{
+      if(b.x < z.x+z.width && b.x+b.width>z.x && b.y<z.y+z.height && b.y+b.height>z.y){
+        z.dieSound.currentTime=0;
+        z.dieSound.play();
+        zombies.splice(j,1);
+        bullets.splice(i,1);
+      }
+    });
+
+    // إزالة الرصاص إذا خرج من الشاشة
+    if(b.y < 0) bullets.splice(i,1);
+  });
+
+  // ---- li ra7 y7wik ----
+  zombies.forEach((z,i)=>{
+    // حركة نحو اللاعب
+    let dx = player.x - z.x;
+    let dy = player.y - z.y;
+    let dist = Math.sqrt(dx*dx + dy*dy);
+    if(dist!==0){ z.x += (dx/dist)*2; z.y += (dy/dist)*2; }
+
+    if(z.img) ctx.drawImage(z.img, z.x, z.y, z.width, z.height);
+    else { ctx.fillStyle='red'; ctx.fillRect(z.x,z.y,z.width,z.height); }
+
+    // لمس اللاعب
+    if(!(player.x+player.width<z.x || player.x>z.x+z.width || player.y+player.height<z.y || player.y>z.y+z.height)){
+      player.health--;
+      if(player.health<=0){
+        alert("Game Over!");
+        location.reload();
+      }
+    }
+  });
+
+  // ---- رسم قلوب اللاعب ----
+  for(let i=0;i<player.health;i++){
+    ctx.fillStyle='red';
+    ctx.fillRect(10+i*30,10,20,20);
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+</script>
+</body>
+</html>
